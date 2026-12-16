@@ -5,50 +5,68 @@ import { API_URL } from "@/lib/api-url";
 
 export { API_URL };
 
-export type Role = "user" | "vendor" | "admin";
-export type ProductStatus = "pending" | "approved" | "rejected";
-export type OrderStatus =
-  | "pending"
-  | "accepted"
-  | "rejected"
-  | "cancelled"
-  | "completed";
+export type Role = "customer" | "vendor" | "admin";
+export type MenuItemStatus = "pending" | "approved" | "rejected" | "inactive";
+export type OrderStatus = "pending" | "accepted" | "rejected" | "cancelled";
 
-export type Product = {
+export type MenuItem = {
   id: string;
-  name: string;
+  itemName: string;
   description: string;
   price: number;
   category: string;
+  location: string;
+  images: string[];
   image: string;
-  status: ProductStatus;
+  status: MenuItemStatus;
   vendorId: string;
   vendorName: string;
   vendorEmail: string;
+  vendorPremium?: boolean;
   rejectionReason?: string;
   createdAt: string;
   updatedAt: string;
 };
 
+export type MenuItemVendor = {
+  id: string;
+  name: string;
+  businessName: string;
+  description: string;
+  address: string;
+  phone: string;
+  image: string;
+  premium: boolean;
+};
+
+export type MenuItemDetails = MenuItem & {
+  vendor: MenuItemVendor | null;
+  vendorPremium?: boolean;
+};
+
+export type OrderHistoryEntry = {
+  status: OrderStatus;
+  at: string;
+  by: string;
+};
+
 export type Order = {
   id: string;
+  itemId: string;
+  itemName: string;
+  itemImage: string;
+  itemCategory: string;
+  vendorId: string;
+  vendorName: string;
   customerId: string;
   customerName: string;
   customerEmail: string;
-  vendorId: string;
-  productId: string;
-  productName: string;
-  productImage: string;
   price: number;
-  quantity: number;
-  total: number;
-  status: OrderStatus;
   deliveryDate: string;
   deliveryAddress: string;
-  paymentStatus: string;
-  paymentProvider?: string;
-  stripeSessionId?: string;
-  paidAt?: string | null;
+  message: string;
+  status: OrderStatus;
+  statusHistory: OrderHistoryEntry[];
   createdAt: string;
   updatedAt: string;
 };
@@ -72,43 +90,46 @@ export type AdminUser = {
   email: string;
   image: string;
   role: Role;
+  isBlocked: boolean;
   premium: boolean;
+  subscriptionPlan: "free" | "premium";
+  businessName: string;
   createdAt: string | null;
   emailVerified: boolean;
-  products?: number;
-  approvedProducts?: number;
-  orders?: number;
-  spent?: number;
 };
 
-export type PaymentRecord = {
+export type Transaction = {
   id: string;
-  type?: "premium" | "order";
-  userId: string;
-  userName: string;
-  userEmail: string;
-  stripeSessionId: string;
-  stripePaymentIntentId: string;
-  priceId: string;
+  vendorId: string;
+  vendorName: string;
+  vendorEmail: string;
+  plan: string;
   amount: number;
   currency: string;
   status: string;
-  description?: string;
+  stripeSessionId: string;
+  stripeSubscriptionId?: string | null;
   createdAt: string;
-  verifiedAt: string | null;
 };
 
 export const CATEGORIES = [
-  "Margherita Pizza",
-  "Pepperoni Pizza",
-  "Cheese Pizza",
-  "BBQ Chicken Pizza",
-  "Chicken Pizza",
-  "Beef Pizza",
-  "Seafood Pizza",
-  "Vegetable Pizza",
-  "Special Pizza",
+  "Classic Pizzas",
+  "Vegetarian Pizzas",
+  "Meat Lovers",
+  "Specialty / Gourmet Pizzas",
+  "Sides & Appetizers",
+  "Beverages & Desserts",
 ];
+
+export const LOCATIONS = [
+  "Gulberg, Lahore",
+  "DHA, Lahore",
+  "Clifton, Karachi",
+  "Banani, Dhaka",
+  "PizzaHub Kitchen",
+];
+
+export const FREE_PLAN_ACTIVE_LIMIT = 3;
 
 export class ApiError extends Error {
   code?: string;
