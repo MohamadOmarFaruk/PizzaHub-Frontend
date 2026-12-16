@@ -1,53 +1,62 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   CalendarDays,
+  CheckCircle2,
   Loader2,
-  Lock,
+  LogIn,
   MapPin,
-  Minus,
-  Plus,
+  Send,
   ShoppingBag,
 } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { api, money } from "@/lib/pizzahub";
 
-function todayISO() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+function toISODate(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 export default function OrderForm({
-  productId,
+  itemId,
   price,
+  itemName,
 }: {
-  productId: string;
+  itemId: string;
   price: number;
+  itemName: string;
 }) {
   const router = useRouter();
   const { data: session, isPending } = useSession();
-  const [quantity, setQuantity] = useState(1);
   const [deliveryDate, setDeliveryDate] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [placed, setPlaced] = useState(false);
 
-  const today = todayISO();
-  const total = Math.round(price * quantity * 100) / 100;
+  const today = new Date();
+  const minDate = toISODate(today);
+  const maxDate = toISODate(new Date(today.getTime() + 60 * 24 * 60 * 60 * 1000));
+  const role = (session?.user as { role?: string } | undefined)?.role;
 
   const placeOrder = async () => {
     if (isPending || loading) return;
     if (!session?.user) {
-      router.push(`/login?callbackUrl=${encodeURIComponent(`/pizza/${productId}`)}`);
+      router.push(`/login?callbackUrl=${encodeURIComponent(`/menu/${itemId}`)}`);
+      return;
+    }
+    if (role !== "customer") {
+      toast.error("Only customer accounts can place orders.");
       return;
     }
     if (!deliveryDate) {
       toast.error("Choose a delivery date.");
       return;
     }
-    if (deliveryDate < today) {
+    if (deliveryDate < minDate) {
       toast.error("Delivery date cannot be in the past.");
       return;
     }
@@ -58,55 +67,56 @@ export default function OrderForm({
 
     setLoading(true);
     try {
-      const result = await api<{ url: string }>("/api/stripe/create-order-checkout", {
+      const result = await api<{ message: string }>("/api/orders", {
         method: "POST",
         body: JSON.stringify({
-          productId,
-          quantity,
+          itemId,
           deliveryDate,
           deliveryAddress: deliveryAddress.trim(),
+          message: message.trim(),
         }),
       });
-      if (!result.url) throw new Error("Stripe did not return a checkout link.");
-      window.location.assign(result.url);
+      setPlaced(true);
+      setDeliveryAddress("");
+      setMessage("");
+      toast.success(result.message || "Order placed.");
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Could not start checkout.";
-      toast.error(message);
-      if (message.toLowerCase().includes("sign in")) {
-        router.push("/login");
-      }
+      toast.error(error instanceof Error ? error.message : "Could not place the order.");
+    } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background p-2">
-        <span className="pl-2 text-sm font-medium text-muted-foreground">
-          Quantity
-        </span>
-        <div className="flex items-center gap-3">
+  if (placed) {
+    return (
+      <div className="space-y-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 text-center">
+        <CheckCircle2 className="mx-auto size-9 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+        <p className="font-semibold">Order requested</p>
+        <p className="mx-auto max-w-sm text-sm text-muted-foreground">
+          {itemName} is on its way to the kitchen. The restaurant will accept or
+          reject your order shortly — follow it from your dashboard.
+        </p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link
+            href="/dashboard/orders"
+            className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+          >
+            View my orders
+          </Link>
           <button
             type="button"
-            onClick={() => setQuantity((value) => Math.max(1, value - 1))}
-            aria-label="Decrease quantity"
-            className="flex size-9 items-center justify-center rounded-lg border border-border hover:bg-accent"
+            onClick={() => setPlaced(false)}
+            className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold hover:bg-accent"
           >
-            <Minus className="size-4" />
-          </button>
-          <span className="w-6 text-center text-sm font-bold">{quantity}</span>
-          <button
-            type="button"
-            onClick={() => setQuantity((value) => Math.min(20, value + 1))}
-            aria-label="Increase quantity"
-            className="flex size-9 items-center justify-center rounded-lg border border-border hover:bg-accent"
-          >
-            <Plus className="size-4" />
+            Place another order
           </button>
         </div>
       </div>
+    );
+  }
 
+  return (
+    <div className="space-y-4">
       <label className="block space-y-1.5">
         <span className="flex items-center gap-1.5 text-sm font-medium">
           <CalendarDays className="size-4 text-primary" aria-hidden="true" />
@@ -115,7 +125,8 @@ export default function OrderForm({
         <input
           type="date"
           value={deliveryDate}
-          min={today}
+          min={minDate}
+          max={maxDate}
           onChange={(event) => setDeliveryDate(event.target.value)}
           required
           className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
@@ -132,15 +143,31 @@ export default function OrderForm({
           onChange={(event) => setDeliveryAddress(event.target.value)}
           rows={3}
           maxLength={500}
-          placeholder="House / street, area, city and any delivery notes"
+          placeholder="House / street, area, city"
           required
           className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
         />
       </label>
 
-      <div className="flex items-center justify-between text-sm">
+      <label className="block space-y-1.5">
+        <span className="flex items-center gap-1.5 text-sm font-medium">
+          <ShoppingBag className="size-4 text-primary" aria-hidden="true" />
+          Message to the restaurant{" "}
+          <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+        </span>
+        <textarea
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          rows={2}
+          maxLength={500}
+          placeholder="Extra napkins, no onions, ring the bell twice…"
+          className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+        />
+      </label>
+
+      <div className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2.5 text-sm">
         <span className="text-muted-foreground">Order total</span>
-        <span className="text-xl font-bold text-primary">{money(total)}</span>
+        <span className="text-xl font-bold text-primary">{money(price)}</span>
       </div>
 
       <button
@@ -151,19 +178,22 @@ export default function OrderForm({
       >
         {loading ? (
           <Loader2 className="size-4 animate-spin" />
+        ) : session?.user ? (
+          <Send className="size-4" aria-hidden="true" />
         ) : (
-          <Lock className="size-4" />
+          <LogIn className="size-4" aria-hidden="true" />
         )}
-        {loading ? "Redirecting to Stripe…" : `Pay ${money(total)} with Stripe`}
+        {loading
+          ? "Sending request…"
+          : session?.user
+            ? "Place order"
+            : "Log in to order"}
       </button>
 
-      <div className="flex items-start gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
-        <ShoppingBag className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-        <span>
-          You will be redirected to Stripe Checkout. Your order is created
-          automatically once the payment is verified — no cash on delivery.
-        </span>
-      </div>
+      <p className="text-center text-xs text-muted-foreground">
+        No online payment is required. The restaurant reviews and accepts your
+        order directly.
+      </p>
     </div>
   );
 }
