@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Filter, Loader2, Search, SlidersHorizontal, X } from "lucide-react";
-import PizzaCard from "@/components/pizza-card";
-import { api, CATEGORIES, type Paged, type Product } from "@/lib/pizzahub";
+import { Filter, Loader2, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
+import MenuItemCard from "@/components/menu-item-card";
+import { api, CATEGORIES, type MenuItem, type Paged } from "@/lib/pizzahub";
 
 type Filters = {
   search: string;
   category: string;
+  location: string;
   minPrice: string;
   maxPrice: string;
   sort: string;
@@ -17,16 +18,17 @@ type Filters = {
 const DEFAULT_FILTERS: Filters = {
   search: "",
   category: "",
+  location: "",
   minPrice: "",
   maxPrice: "",
   sort: "newest",
   page: 1,
 };
 
-export default function BrowsePizzaPage() {
+export default function BrowseMenuPage() {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
-  const [items, setItems] = useState<Product[]>([]);
-  const [pagination, setPagination] = useState<Paged<Product>["pagination"]>({
+  const [items, setItems] = useState<MenuItem[]>([]);
+  const [pagination, setPagination] = useState<Paged<MenuItem>["pagination"]>({
     page: 1,
     limit: 12,
     total: 0,
@@ -41,6 +43,7 @@ export default function BrowsePizzaPage() {
     setFilters((current) => ({
       ...current,
       category: params.get("category") || "",
+      location: params.get("location") || "",
       sort: params.get("sort") || "newest",
       search: params.get("search") || "",
       page: 1,
@@ -51,6 +54,7 @@ export default function BrowsePizzaPage() {
     const params = new URLSearchParams();
     if (filters.search.trim()) params.set("search", filters.search.trim());
     if (filters.category) params.set("category", filters.category);
+    if (filters.location.trim()) params.set("location", filters.location.trim());
     if (filters.minPrice) params.set("minPrice", filters.minPrice);
     if (filters.maxPrice) params.set("maxPrice", filters.maxPrice);
     params.set("sort", filters.sort);
@@ -62,14 +66,12 @@ export default function BrowsePizzaPage() {
     setLoading(true);
     setError("");
     try {
-      const result = await api<Paged<Product>>(`/api/products?${queryString}`);
+      const result = await api<Paged<MenuItem>>(`/api/menu-items?${queryString}`);
       setItems(result.data || []);
       if (result.pagination) setPagination(result.pagination);
     } catch (loadError) {
       setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Could not load the menu.",
+        loadError instanceof Error ? loadError.message : "Could not load the menu.",
       );
       setItems([]);
     } finally {
@@ -92,6 +94,7 @@ export default function BrowsePizzaPage() {
   const activeCount = [
     filters.search,
     filters.category,
+    filters.location,
     filters.minPrice,
     filters.maxPrice,
   ].filter(Boolean).length;
@@ -101,12 +104,12 @@ export default function BrowsePizzaPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-            The pizza menu
+            The PizzaHub menu
           </p>
-          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Browse Pizza</h1>
+          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Browse the menu</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {pagination.total} approved {pagination.total === 1 ? "pizza" : "pizzas"} from
-            PizzaHub kitchens.
+            {pagination.total} approved {pagination.total === 1 ? "item" : "items"} from
+            verified PizzaHub vendors.
           </p>
         </div>
 
@@ -126,7 +129,7 @@ export default function BrowsePizzaPage() {
           <input
             value={filters.search}
             onChange={(event) => update("search", event.target.value)}
-            placeholder="Search pizza by name…"
+            placeholder="Search menu items by name…"
             className="h-11 w-full rounded-xl border border-border bg-background pl-10 pr-10 text-sm outline-none focus:border-primary"
           />
           {filters.search && (
@@ -145,7 +148,7 @@ export default function BrowsePizzaPage() {
           value={filters.sort}
           onChange={(event) => update("sort", event.target.value)}
           className="h-11 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
-          aria-label="Sort pizzas"
+          aria-label="Sort menu items"
         >
           <option value="newest">Newest first</option>
           <option value="price-asc">Price: low to high</option>
@@ -164,7 +167,7 @@ export default function BrowsePizzaPage() {
               : "border-border bg-card hover:bg-accent"
           }`}
         >
-          All pizzas
+          All categories
         </button>
         {CATEGORIES.map((category) => (
           <button
@@ -177,7 +180,7 @@ export default function BrowsePizzaPage() {
                 : "border-border bg-card hover:bg-accent"
             }`}
           >
-            {category.replace(" Pizza", "")}
+            {category}
           </button>
         ))}
       </div>
@@ -187,6 +190,17 @@ export default function BrowsePizzaPage() {
           className={`${showFilters ? "block" : "hidden"} h-fit rounded-2xl border border-border bg-card p-5 lg:block`}
         >
           <div className="flex items-center gap-2">
+            <MapPin className="size-4 text-primary" aria-hidden="true" />
+            <h2 className="text-sm font-semibold">Location</h2>
+          </div>
+          <input
+            value={filters.location}
+            onChange={(event) => update("location", event.target.value)}
+            placeholder="City or area"
+            className="mt-3 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+          />
+
+          <div className="mt-5 flex items-center gap-2">
             <SlidersHorizontal className="size-4 text-primary" aria-hidden="true" />
             <h2 className="text-sm font-semibold">Price range</h2>
           </div>
@@ -223,8 +237,8 @@ export default function BrowsePizzaPage() {
               Good to know
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              Only admin-approved pizzas appear here. Order totals are calculated
-              by the server at checkout.
+              Only admin-approved items appear here. Premium vendors are featured
+              first, and item details open on a private page for signed-in users.
             </p>
           </div>
         </aside>
@@ -261,9 +275,9 @@ export default function BrowsePizzaPage() {
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
-              <p className="text-lg font-semibold">No pizzas match those filters</p>
+              <p className="text-lg font-semibold">No items match those filters</p>
               <p className="mt-2 text-sm text-muted-foreground">
-                Try a different category or clear the price range.
+                Try a different category, location or clear the price range.
               </p>
               <button
                 type="button"
@@ -276,8 +290,8 @@ export default function BrowsePizzaPage() {
           ) : (
             <>
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {items.map((product) => (
-                  <PizzaCard key={product.id} product={product} />
+                {items.map((item) => (
+                  <MenuItemCard key={item.id} item={item} />
                 ))}
               </div>
 
