@@ -7,18 +7,18 @@ import { Reveal, Stagger, StaggerItem } from "./motion";
 const STEPS = [
   {
     icon: MapPin,
-    title: "Find your pizza",
-    body: "Filter by category, price and search approved pizzas from local vendors.",
+    title: "Find your favourite",
+    body: "Filter approved menu items by category, location, price or name from local vendors.",
   },
   {
     icon: ShoppingBag,
     title: "Place your order",
-    body: "Pick a quantity, delivery date and address, then pay securely with Stripe.",
+    body: "Pick a delivery date and address, add a message, and send the order straight to the kitchen.",
   },
   {
     icon: Truck,
-    title: "Kitchen accepts",
-    body: "The vendor accepts, prepares and completes your order. Track every status from your dashboard.",
+    title: "Kitchen responds",
+    body: "The vendor accepts or rejects your order. Follow every status on the timeline in your dashboard.",
   },
 ];
 

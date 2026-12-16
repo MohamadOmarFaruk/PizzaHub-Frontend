@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { UtensilsCrossed } from "lucide-react";
-import PizzaCard from "@/components/pizza-card";
-import type { Product } from "@/lib/pizzahub";
+import MenuItemCard from "@/components/menu-item-card";
+import type { MenuItem } from "@/lib/pizzahub";
 import { Reveal, Stagger, StaggerItem } from "./motion";
 
-export default function HomeFeatured({ products }: { products: Product[] }) {
+export default function HomeFeatured({ items }: { items: MenuItem[] }) {
   return (
     <section id="featured" className="relative py-14 sm:py-20">
       <div
@@ -20,11 +20,11 @@ export default function HomeFeatured({ products }: { products: Product[] }) {
               Fresh from the oven
             </p>
             <h2 className="mt-2 text-3xl font-bold sm:text-4xl">
-              Featured pizzas
+              Featured menu items
             </h2>
             <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-              Approved listings from PizzaHub vendors, updated as new pies come
-              out of the kitchen.
+              Approved dishes from PizzaHub vendors, with Premium kitchens
+              highlighted first.
             </p>
           </div>
           <Link
@@ -35,15 +35,15 @@ export default function HomeFeatured({ products }: { products: Product[] }) {
           </Link>
         </Reveal>
 
-        {products.length === 0 ? (
+        {items.length === 0 ? (
           <Reveal className="mt-8 rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
             <UtensilsCrossed className="mx-auto size-8 text-primary" aria-hidden="true" />
             <h3 className="mt-4 text-lg font-semibold">
               The menu is being plated
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-              No approved pizzas yet. Vendors can activate Premium and submit
-              their first pie for approval.
+              No approved menu items yet. Vendors can add items and submit them
+              for admin approval.
             </p>
             <Link
               href="/register?role=vendor"
@@ -57,9 +57,9 @@ export default function HomeFeatured({ products }: { products: Product[] }) {
             step={0.08}
             className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {products.map((product) => (
-              <StaggerItem key={product.id} className="h-full">
-                <PizzaCard product={product} />
+            {items.map((item) => (
+              <StaggerItem key={item.id} className="h-full">
+                <MenuItemCard item={item} />
               </StaggerItem>
             ))}
           </Stagger>
