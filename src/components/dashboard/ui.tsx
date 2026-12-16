@@ -41,7 +41,11 @@ const STATUS_STYLES: Record<string, string> = {
   completed: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
   cancelled: "bg-rose-500/10 text-rose-700 dark:text-rose-400",
   rejected: "bg-rose-500/10 text-rose-700 dark:text-rose-400",
+  inactive: "bg-slate-500/10 text-slate-600 dark:text-slate-300",
   paid: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  premium: "bg-amber-400/20 text-amber-700 dark:text-amber-400",
+  blocked: "bg-rose-500/10 text-rose-700 dark:text-rose-400",
+  active: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
 };
 
 export function StatusBadge({ status }: { status: string }) {
@@ -133,7 +137,7 @@ export function SearchInput({
 export function TableShell({ children }: { children: ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-      <table className="w-full min-w-[720px] text-left text-sm">{children}</table>
+      <table className="w-full min-w-full text-left text-sm">{children}</table>
     </div>
   );
 }
@@ -147,7 +151,7 @@ export function Th({
 }) {
   return (
     <th
-      className={`whitespace-nowrap border-b border-border px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground ${className}`}
+      className={`whitespace-nowrap border-b border-border px-2.5 py-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground sm:px-4 ${className}`}
     >
       {children}
     </th>
@@ -162,7 +166,7 @@ export function Td({
   className?: string;
 }) {
   return (
-    <td className={`border-b border-border/70 px-4 py-3 align-middle ${className}`}>
+    <td className={`border-b border-border/70 px-2.5 py-3 align-middle sm:px-4 ${className}`}>
       {children}
     </td>
   );
