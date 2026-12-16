@@ -26,30 +26,30 @@ import { signOut, useSession } from "@/lib/auth-client";
 import { api } from "@/lib/pizzahub";
 import ThemeToggle from "@/components/theme-toggle";
 import Overview from "./overview";
-import ProductsManager from "./products";
+import MenuItemsManager from "./menu-items";
 import { CustomerOrders, VendorOrders } from "./orders";
 import PremiumStatus from "./premium";
 import ProfileSettings from "./profile";
 import RestaurantProfile from "./restaurant-profile";
 import {
+  AdminMenuItems,
   AdminOrders,
-  AdminPayments,
-  AdminProducts,
   AdminSettings,
+  AdminTransactions,
   AdminUsers,
 } from "./admin";
 
 const NAV = {
-  user: [
+  customer: [
     { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
     { label: "My Orders", href: "/dashboard/orders", icon: ShoppingBag },
     { label: "Profile Settings", href: "/dashboard/profile", icon: UserRound },
   ],
   vendor: [
     { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
-    { label: "Restaurant Profile", href: "/dashboard/restaurant", icon: Store },
-    { label: "My Products", href: "/dashboard/products", icon: Package },
-    { label: "Add Product", href: "/dashboard/products/new", icon: PlusCircle },
+    { label: "Business Profile", href: "/dashboard/restaurant", icon: Store },
+    { label: "My Menu Items", href: "/dashboard/menu-items", icon: Package },
+    { label: "Add Item", href: "/dashboard/menu-items/new", icon: PlusCircle },
     { label: "Incoming Orders", href: "/dashboard/incoming-orders", icon: ListOrdered },
     { label: "Premium Status", href: "/dashboard/premium", icon: BadgeCheck },
     { label: "Profile Settings", href: "/dashboard/profile", icon: UserRound },
@@ -59,10 +59,10 @@ const NAV = {
     { label: "All Users", href: "/dashboard/users", icon: Users },
     { label: "All Vendors", href: "/dashboard/vendors", icon: Store },
     { label: "All Customers", href: "/dashboard/customers", icon: UserRound },
-    { label: "Product Approvals", href: "/dashboard/approvals", icon: ClipboardCheck },
-    { label: "All Products", href: "/dashboard/all-products", icon: Package },
+    { label: "Menu Approvals", href: "/dashboard/approvals", icon: ClipboardCheck },
+    { label: "All Menu Items", href: "/dashboard/all-menu-items", icon: Package },
     { label: "All Orders", href: "/dashboard/all-orders", icon: ShoppingBag },
-    { label: "Transactions", href: "/dashboard/payments", icon: CircleDollarSign },
+    { label: "Transactions", href: "/dashboard/transactions", icon: CircleDollarSign },
     { label: "Settings", href: "/dashboard/settings", icon: ShieldCheck },
   ],
 } as const;
@@ -72,14 +72,15 @@ const ADMIN_SECTIONS = new Set([
   "vendors",
   "customers",
   "approvals",
-  "all-products",
+  "all-menu-items",
   "all-orders",
-  "payments",
+  "transactions",
   "settings",
 ]);
 const VENDOR_SECTIONS = new Set([
   "restaurant",
-  "products",
+  "menu-items",
+  "menu-items/new",
   "incoming-orders",
   "premium",
 ]);
@@ -88,17 +89,18 @@ const TITLES: Record<string, string> = {
   overview: "Dashboard",
   orders: "My Orders",
   profile: "Profile Settings",
-  restaurant: "Restaurant Profile",
-  products: "My Products",
+  restaurant: "Business Profile",
+  "menu-items": "My Menu Items",
+  "menu-items/new": "Add Menu Item",
   "incoming-orders": "Incoming Orders",
   premium: "Premium Status",
   users: "All Users",
   vendors: "All Vendors",
   customers: "All Customers",
-  approvals: "Product Approvals",
-  "all-products": "All Products",
+  approvals: "Menu Approvals",
+  "all-menu-items": "All Menu Items",
   "all-orders": "All Orders",
-  payments: "Platform Transactions",
+  transactions: "Platform Transactions",
   settings: "Settings",
 };
 
@@ -120,7 +122,7 @@ export default function DashboardShell() {
         role?: string;
       }
     | undefined;
-  const role = (me?.role || user?.role || "user") as "user" | "vendor" | "admin";
+  const role = (me?.role || user?.role || "customer") as "customer" | "vendor" | "admin";
   const section = Array.isArray(rawSection)
     ? rawSection.join("/")
     : rawSection || "overview";
@@ -151,7 +153,7 @@ export default function DashboardShell() {
     setSidebarOpen(false);
   }, [pathname]);
 
-  const nav = useMemo(() => NAV[role] || NAV.user, [role]);
+  const nav = useMemo(() => NAV[role] || NAV.customer, [role]);
 
   if (isPending || loadingMe) {
     return (
@@ -208,14 +210,14 @@ export default function DashboardShell() {
         return <ProfileSettings role={role} />;
       case "restaurant":
         return <RestaurantProfile />;
-      case "products":
-        return <ProductsManager premium={Boolean(me?.premium)} />;
-      case "products/new":
-        return <ProductsManager premium={Boolean(me?.premium)} startNew />;
+      case "menu-items":
+        return <MenuItemsManager premium={Boolean(me?.premium)} />;
+      case "menu-items/new":
+        return <MenuItemsManager premium={Boolean(me?.premium)} startNew />;
       case "incoming-orders":
         return <VendorOrders />;
       case "premium":
-        return <PremiumStatus premium={Boolean(me?.premium)} onActivated={refreshMe} />;
+        return <PremiumStatus premium={Boolean(me?.premium)} />;
       case "users":
         return <AdminUsers mode="users" />;
       case "vendors":
@@ -223,13 +225,13 @@ export default function DashboardShell() {
       case "customers":
         return <AdminUsers mode="customers" />;
       case "approvals":
-        return <AdminProducts approvalsOnly />;
-      case "all-products":
-        return <AdminProducts />;
+        return <AdminMenuItems approvalsOnly />;
+      case "all-menu-items":
+        return <AdminMenuItems />;
       case "all-orders":
         return <AdminOrders />;
-      case "payments":
-        return <AdminPayments />;
+      case "transactions":
+        return <AdminTransactions />;
       case "settings":
         return <AdminSettings />;
       default:
