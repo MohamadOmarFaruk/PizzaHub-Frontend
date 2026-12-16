@@ -7,22 +7,24 @@ import { ImagePlus, Loader2, Save, Store } from "lucide-react";
 import { api, uploadImage } from "@/lib/pizzahub";
 import { SectionHeader, Spinner } from "./ui";
 
-type RestaurantProfileData = {
-  restaurantName: string;
-  description: string;
-  address: string;
-  phone: string;
-  image: string;
+type BusinessProfile = {
+  businessName: string;
+  businessDescription: string;
+  businessAddress: string;
+  businessPhone: string;
+  businessImage: string;
+};
+
+const EMPTY: BusinessProfile = {
+  businessName: "",
+  businessDescription: "",
+  businessAddress: "",
+  businessPhone: "",
+  businessImage: "",
 };
 
 export default function RestaurantProfile() {
-  const [form, setForm] = useState<RestaurantProfileData>({
-    restaurantName: "",
-    description: "",
-    address: "",
-    phone: "",
-    image: "",
-  });
+  const [form, setForm] = useState<BusinessProfile>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -31,17 +33,17 @@ export default function RestaurantProfile() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await api<{ data: RestaurantProfileData }>("/api/vendor/profile");
+      const result = await api<{ user: Partial<BusinessProfile> }>("/api/me");
       setForm({
-        restaurantName: result.data?.restaurantName || "",
-        description: result.data?.description || "",
-        address: result.data?.address || "",
-        phone: result.data?.phone || "",
-        image: result.data?.image || "",
+        businessName: result.user.businessName || "",
+        businessDescription: result.user.businessDescription || "",
+        businessAddress: result.user.businessAddress || "",
+        businessPhone: result.user.businessPhone || "",
+        businessImage: result.user.businessImage || "",
       });
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not load restaurant profile.",
+        error instanceof Error ? error.message : "Could not load business details.",
       );
     } finally {
       setLoading(false);
@@ -52,7 +54,7 @@ export default function RestaurantProfile() {
     void load();
   }, [load]);
 
-  const update = (key: keyof RestaurantProfileData, value: string) => {
+  const update = (key: keyof BusinessProfile, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
   };
 
@@ -63,8 +65,8 @@ export default function RestaurantProfile() {
     setUploading(true);
     try {
       const url = await uploadImage(file);
-      update("image", url);
-      toast.success("Image uploaded. Save to apply it to your restaurant.");
+      update("businessImage", url);
+      toast.success("Image uploaded. Save to apply it to your business.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Upload failed.");
     } finally {
@@ -74,41 +76,41 @@ export default function RestaurantProfile() {
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (form.restaurantName.trim().length < 2) {
-      toast.error("Restaurant name is required.");
+    if (form.businessName.trim().length < 2) {
+      toast.error("Business name is required.");
       return;
     }
     setSaving(true);
     try {
-      const result = await api<{ data: RestaurantProfileData }>("/api/vendor/profile", {
+      await api("/api/me", {
         method: "PATCH",
         body: JSON.stringify(form),
       });
-      setForm((current) => ({ ...current, ...result.data }));
-      toast.success("Restaurant profile saved.");
+      toast.success("Business profile saved.");
+      await load();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not save restaurant profile.",
+        error instanceof Error ? error.message : "Could not save business details.",
       );
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <Spinner label="Loading restaurant profile…" />;
+  if (loading) return <Spinner label="Loading business profile…" />;
 
   return (
     <div className="space-y-6">
       <SectionHeader
-        title="Restaurant Profile"
-        description="Create and manage how your restaurant appears to customers across PizzaHub."
+        title="Business Profile"
+        description="How your kitchen appears to customers on item details and listings."
       />
 
       <form onSubmit={save} className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <div className="card-surface h-fit p-6 text-center">
           <div className="relative mx-auto aspect-square w-full max-w-[220px] overflow-hidden rounded-2xl border border-border bg-muted">
-            {form.image ? (
-              <Image src={form.image} alt="" fill unoptimized className="object-cover" />
+            {form.businessImage ? (
+              <Image src={form.businessImage} alt="" fill unoptimized className="object-cover" />
             ) : (
               <span className="flex size-full items-center justify-center text-muted-foreground">
                 <Store className="size-10" aria-hidden="true" />
@@ -127,7 +129,7 @@ export default function RestaurantProfile() {
             className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:bg-accent disabled:opacity-60"
           >
             <ImagePlus className="size-4" aria-hidden="true" />
-            {uploading ? "Uploading…" : "Upload restaurant image"}
+            {uploading ? "Uploading…" : "Upload business image"}
           </button>
           <input
             ref={fileRef}
@@ -137,17 +139,17 @@ export default function RestaurantProfile() {
             className="hidden"
           />
           <p className="mt-2 text-xs text-muted-foreground">
-            Shown on your public profile and listing context.
+            Shown on the private item page next to your business name.
           </p>
         </div>
 
         <div className="card-surface space-y-4 p-6">
           <label className="block space-y-1.5">
-            <span className="text-sm font-medium">Restaurant name</span>
+            <span className="text-sm font-medium">Business name</span>
             <input
-              value={form.restaurantName}
-              onChange={(event) => update("restaurantName", event.target.value)}
-              maxLength={90}
+              value={form.businessName}
+              onChange={(event) => update("businessName", event.target.value)}
+              maxLength={80}
               placeholder="e.g. Slice Test Kitchen"
               required
               className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
@@ -155,13 +157,13 @@ export default function RestaurantProfile() {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-sm font-medium">About the restaurant</span>
+            <span className="text-sm font-medium">About the business</span>
             <textarea
-              value={form.description}
-              onChange={(event) => update("description", event.target.value)}
+              value={form.businessDescription}
+              onChange={(event) => update("businessDescription", event.target.value)}
               rows={4}
-              maxLength={1200}
-              placeholder="Tell customers what makes your pizzas special."
+              maxLength={600}
+              placeholder="Tell customers what makes your kitchen special."
               className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
             />
           </label>
@@ -170,28 +172,28 @@ export default function RestaurantProfile() {
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Phone</span>
               <input
-                value={form.phone}
-                onChange={(event) => update("phone", event.target.value)}
+                value={form.businessPhone}
+                onChange={(event) => update("businessPhone", event.target.value)}
                 maxLength={40}
-                placeholder="+1 555 010 2030"
+                placeholder="+92 300 1234567"
                 className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Restaurant address</span>
+              <span className="text-sm font-medium">Business address</span>
               <input
-                value={form.address}
-                onChange={(event) => update("address", event.target.value)}
-                maxLength={300}
-                placeholder="Street, city"
+                value={form.businessAddress}
+                onChange={(event) => update("businessAddress", event.target.value)}
+                maxLength={160}
+                placeholder="Street, area, city"
                 className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
               />
             </label>
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Saving a new restaurant name also updates the vendor name shown on your
-            existing pizza listings.
+            Saving a new business name also updates the vendor name shown on your
+            existing menu items.
           </p>
 
           <button
@@ -204,7 +206,7 @@ export default function RestaurantProfile() {
             ) : (
               <Save className="size-4" aria-hidden="true" />
             )}
-            Save restaurant profile
+            Save business profile
           </button>
         </div>
       </form>
