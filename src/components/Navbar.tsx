@@ -18,7 +18,7 @@ import ThemeToggle from "./theme-toggle";
 
 const LINKS = [
   { label: "Home", href: "/" },
-  { label: "Browse Pizza", href: "/browse-pizza" },
+  { label: "Menu", href: "/browse-pizza" },
   { label: "How it works", href: "/#how-it-works" },
 ];
 

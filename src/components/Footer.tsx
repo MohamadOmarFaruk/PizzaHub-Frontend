@@ -35,7 +35,7 @@ export default function Footer() {
           <ul className="mt-4 space-y-2.5 text-sm">
             <li>
               <Link href="/browse-pizza" className="hover:text-primary">
-                Browse pizza
+                Browse the menu
               </Link>
             </li>
             <li>
@@ -75,7 +75,7 @@ export default function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/dashboard/products" className="hover:text-primary">
+              <Link href="/dashboard/menu-items" className="hover:text-primary">
                 Manage pizzas
               </Link>
             </li>
