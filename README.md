@@ -1,254 +1,143 @@
-# 🎬 StudioSpace — Creative Spaces Marketplace
+# 🍕 PizzaHub — Fresh pizza from local kitchens
 
-**Discover. Create. Collaborate.**
+PizzaHub is a multi-vendor pizza marketplace. Customers browse approved menu items, open a private
+item page and order directly from the restaurant. Vendors manage their kitchen, menu and incoming
+orders, while admins moderate the marketplace, manage users and review Premium payments.
 
-StudioSpace is a peer-to-peer marketplace designed to connect creative professionals with inspiring workspaces. Whether you're a photographer, filmmaker, podcaster, musician, or content creator, StudioSpace makes it easier to discover, explore, and manage creative studios and production spaces.
+- **Live app:** https://pizzahub-frontend-two.vercel.app/ *(replace with the deployed URL if it changes)*
+- **Frontend repository:** https://github.com/MohamadOmarFaruk/PizzaHub-Frontend
+- **Backend repository:** https://github.com/MohamadOmarFaruk/PizzaHub
+- **Backend live API:** set through `NEXT_PUBLIC_APP_API_URL`
 
-Find the perfect space for your next project or list your own studio and connect with creators.
+## ✨ Features
 
-## ✨ Key Features
+### Marketplace
 
-- **Explore Creative Spaces:** Browse photo studios, film stages, podcast rooms, music suites, and workshops.
-- **Search & Filter:** Find studios based on categories and available information.
-- **Authentication:** Register and sign in using email/password or configured social authentication providers.
-- **Studio Management:** Create, edit, view, and manage your own studio listings.
-- **Admin Management:** A designated administrator can manage all studio listings.
-- **Studio Booking:** Submit booking requests with a preferred date, start time, and duration.
-- **Booking Dashboard:** Manage your studio booking requests from your account.
-- **Booking Validation:** Prevent overlapping booking requests for the same studio and time.
-- **Image Upload:** Upload studio images using ImgBB integration.
-- **Responsive Design:** Enjoy a consistent experience across desktop, tablet, and mobile devices.
-- **Custom UI:** Branded loading screens, custom not-found pages, and interactive animations.
+- Animated landing page (Framer Motion + Lenis) with categories and featured kitchens.
+- Public catalog with search, category filter, location filter and pagination.
+- **Featured badge** for items from Premium vendors.
+- Dark and light theme, responsive layout and accessible focus states.
 
-## 🛠️ Technology Stack
+### Accounts
 
-### Frontend
+- **Better Auth** email + password and **Google** sign-in.
+- Roles: **customer**, **vendor**, **admin**, with role-aware navigation and protected routes.
+- New accounts register as customers; vendors can register their kitchen from the same form.
+- Blocked accounts cannot sign in or order.
 
-- Next.js (App Router)
-- React
-- TypeScript
-- Tailwind CSS
-- GSAP
-- Swiper
-- React Hot Toast
+### Vendors
 
-### Backend
+- Business profile (name, description, address, phone, image) stored on the user profile.
+- Menu item manager: category, price, location, description, up to **5 images** uploaded to ImgBB.
+- Free plan: at most **3** active items (pending + approved) with a clear usage hint.
+- Hide / show items, edit, delete and resubmit for approval.
+- **Vendor Premium** via Stripe Checkout – unlimited items, featured badge and top placement.
+- Incoming order queue with **accept / reject** actions and a status timeline.
 
-- Node.js
-- Express.js
-- MongoDB
-- Better Auth
-- JOSE (JWT verification)
+### Customers
 
-### Authentication & Services
+- Private `/menu/[id]` page with image gallery, vendor card and order form.
+- Direct order with delivery date, address and an optional message – no online payment.
+- Duplicate pending orders for the same item are blocked with a friendly error.
+- Order list with a **status timeline** (pending → accepted / rejected / cancelled) and cancel.
 
-- Better Auth with MongoDB Adapter
-- Better Auth JWT Plugin
-- Google OAuth
-- GitHub OAuth
-- ImgBB Image Hosting
-- Vercel Deployment
+### Admin
 
-## 🏗️ Project Architecture
+- Marketplace stats: users, vendors, customers, Premium vendors, items, orders, revenue.
+- Bar charts for orders in the last 7 days and menu items per category.
+- User management: search, role change, block / unblock.
+- Menu moderation: approve, reject with reason, delete.
+- Read-only transaction log and read-only list of every order.
 
-```text
-StudioSpace/
-│
-├── Frontend/
-│   ├── app/
-│   ├── components/
-│   ├── lib/
-│   ├── public/
-│   ├── package.json
-│   └── .env
-│
-└── Backend/
-    ├── index.js
-    ├── package.json
-    └── .env
-```
+## 🛠️ Tech stack
 
-*The folder structure above represents the general architecture. Actual directories may differ.*
+Next.js (App Router) · React · TypeScript · Tailwind CSS · shadcn/ui primitives · Better Auth client ·
+Framer Motion · Lenis · React Hot Toast · Lucide icons · Recharts-ready custom charts
 
-## 🚀 Local Installation & Setup
+## 🗂️ Routes
 
-Follow these steps to run StudioSpace locally.
+| Route | Access | Description |
+|---|---|---|
+| `/` | public | Animated landing page |
+| `/browse-pizza` | public | Catalog with filters |
+| `/menu/[id]` | signed in | Private item details and order form |
+| `/login`, `/register` | public | Better Auth sign-in and sign-up |
+| `/dashboard` | signed in | Role-aware overview with stats and charts |
+| `/dashboard/menu-items` | vendor | Menu manager (+ `/new` and edit form) |
+| `/dashboard/incoming-orders` | vendor | Incoming orders with accept / reject |
+| `/dashboard/premium` | vendor | Vendor Premium purchase and status |
+| `/dashboard/restaurant` | vendor | Business profile |
+| `/dashboard/orders` | customer | Own orders and status timeline |
+| `/dashboard/users` | admin | User management and blocking |
+| `/dashboard/approvals` | admin | Menu item approvals |
+| `/dashboard/all-menu-items` | admin | Every item with moderation actions |
+| `/dashboard/all-orders` | admin | Read-only order list |
+| `/dashboard/transactions` | admin | Read-only Premium transactions |
+| `/dashboard/profile` | signed in | Personal profile settings |
+| `/payment/success`, `/payment/cancel` | signed in | Stripe Checkout return pages |
 
-### Prerequisites
+## 🚀 Local setup
 
-Make sure you have installed:
-
-- Node.js
-- npm
-- MongoDB database
-- Git
-
-### 1. Clone the Repository
+### 1. Install
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd StudioSpace
-```
-
-### 2. Install Frontend Dependencies
-
-```bash
+git clone https://github.com/MohamadOmarFaruk/PizzaHub-Frontend.git
+cd PizzaHub-Frontend
 npm install
 ```
 
-### 3. Configure Frontend Environment Variables
+### 2. Environment
 
-Create a `.env` file in the frontend root directory.
+Create `.env` (or `.env.local`):
 
 ```env
-MONGODB_URI=your_auth_mongodb_connection_string
-
-BETTER_AUTH_SECRET=use_a_long_random_secret
-BETTER_AUTH_URL=http://localhost:3000
-BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:3000
-
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-
-GITHUB_CLIENT_ID=your_github_client_id
-GITHUB_CLIENT_SECRET=your_github_client_secret
-
 NEXT_PUBLIC_APP_API_URL=http://localhost:5000
-NEXT_PUBLIC_STUDIO_ADMIN_EMAIL=admin@example.com
-
-NEXT_PUBLIC_IMGBB_API_KEY=your_imgbb_api_key
 ```
 
-**Important Configuration Notes:**
+The frontend only needs the public API URL. Every secret (MongoDB, Better Auth, Google, Stripe,
+ImgBB) stays in the backend environment.
 
-- `NEXT_PUBLIC_STUDIO_ADMIN_EMAIL` controls admin-related frontend UI.
-- The backend must use the same administrator email through `STUDIO_ADMIN_EMAIL`.
-- ImgBB uploads are performed directly from the browser, so the API key is publicly exposed. Configure appropriate account limits.
-- Use a strong, unique `BETTER_AUTH_SECRET`.
-- For production, configure the canonical HTTPS frontend URL in `BETTER_AUTH_URL` and add custom frontend origins to `BETTER_AUTH_TRUSTED_ORIGINS` where required.
-
-### 4. Configure Backend Environment Variables
-
-Navigate to your backend directory (`assingment-8 backend`) and create a `.env` file.
-
-```env
-MONGODB_URI=your_studio_mongodb_connection_string
-
-CLIENT_URL=http://localhost:3000
-BETTER_AUTH_URL=http://localhost:3000
-
-STUDIO_ADMIN_EMAIL=admin@example.com
-
-PORT=5000
-```
-
-### 5. Start the Backend Server
-
-Open a terminal inside the backend directory.
-
-```bash
-npm install
-npm run dev
-```
-
-The backend API will run at:
-
-```text
-http://localhost:5000
-```
-
-### 6. Start the Frontend Application
-
-Open another terminal in the frontend directory.
+### 3. Run
 
 ```bash
 npm run dev
 ```
 
-### 7. Open the Application
+Open `http://localhost:3000`. Start the backend from
+[PizzaHub](https://github.com/MohamadOmarFaruk/PizzaHub) on `http://localhost:5000` first.
 
-Visit:
-
-**http://localhost:3000**
-
-You're ready to explore StudioSpace!
-
-## 🌐 Deployment
-
-### Live Application
-
-**Frontend:** https://studiospace-frontend-khaki.vercel.app/
-
-
-The backend is deployed on Vercel, while the frontend communicates with the API through the configured `NEXT_PUBLIC_APP_API_URL`.
-
-Make sure all production environment variables are configured correctly in your deployment settings.
-
-## 📦 Database Structure
-
-StudioSpace uses MongoDB to manage authentication, studio listings, and booking requests.
-
-| Collection | Purpose |
-|---|---|
-| `user` / Auth collections | Authentication and user information |
-| `studios` | Creative studio listings |
-| `bookings` | Customer booking requests |
-
-### Booking Management
-
-- Every booking is associated with an authenticated customer and a studio.
-- New booking requests start with `Pending` status.
-- Customers can cancel their own pending booking requests.
-- Overlapping booking requests for the same studio and time are rejected by the backend.
-
-### Data Migration
-
-The backend supports legacy studio data migration.
-
-When the `studios` collection is empty, existing documents are copied from the legacy `Assingment` collection. The original collection remains untouched.
-
-## 🔐 Security & Access Control
-
-- Authentication through Better Auth.
-- JWT verification using JOSE.
-- Protected backend operations.
-- Owner-based studio management.
-- Administrator-level listing management.
-- Customer-specific booking access.
-- Environment-based configuration for sensitive credentials.
-
-## 🧪 Validation
-
-Run the following commands from the frontend directory to check the project.
-
-**Lint:**
+### 4. Checks
 
 ```bash
 npm run lint
-```
-
-**Production Build:**
-
-```bash
 npm run build
 ```
+
+## 🌐 Deployment (Vercel)
+
+1. Import this repository in Vercel.
+2. Add `NEXT_PUBLIC_APP_API_URL=https://your-api.vercel.app`.
+3. Deploy, then set the deployed origin in the backend `CLIENT_URL` and `BETTER_AUTH_URL`.
+4. Add the API callback `https://your-api.vercel.app/api/auth/callback/google` in Google Console.
+5. Create the Stripe webhook `https://your-api.vercel.app/api/stripe/webhook` and store its secret
+   as `STRIPE_WEBHOOK_SECRET` in the backend project.
+
+## 🔐 Access control
+
+- Sessions are cookie based (Better Auth) and shared with the API through CORS credentials.
+- `/menu/[id]` and every dashboard section check the session before rendering and redirect to
+  `/login?callbackUrl=...` when signed out.
+- Dashboard sections verify the user role on both the client and the server.
+- Admin accounts cannot be blocked or demoted from the dashboard.
+- Premium can never be toggled manually – it only activates after a verified Stripe payment.
+
+## 📸 Screens
+
+Landing page, catalog, private item page with order form, vendor dashboard with charts, menu manager
+with multi-image upload, incoming orders timeline, admin approvals, users and transactions.
 
 ## 👨‍💻 Author
 
 **Mohammad Omar Faruk**
 
-Full-Stack Web Developer | MERN Stack | Next.js
-
 - GitHub: [MohamadOmarFaruk](https://github.com/MohamadOmarFaruk)
-
-## ⭐ Support the Project
-
-If you like StudioSpace, consider giving this repository a **Star ⭐** on GitHub.
-
-Your support motivates further development and improvements!
-
----
-
-<p align="center">
-  **Built with ❤️ for the Creative Community.**
-</p>
