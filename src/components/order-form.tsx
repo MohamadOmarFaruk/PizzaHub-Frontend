@@ -7,11 +7,13 @@ import toast from "react-hot-toast";
 import {
   CalendarDays,
   CheckCircle2,
+  CreditCard,
   Loader2,
   LogIn,
   MapPin,
   Send,
   ShoppingBag,
+  Store,
 } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { api, money } from "@/lib/pizzahub";
@@ -34,6 +36,9 @@ export default function OrderForm({
   const [deliveryDate, setDeliveryDate] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [message, setMessage] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<
+    "restaurant" | "stripe"
+  >("restaurant");
   const [loading, setLoading] = useState(false);
   const [placed, setPlaced] = useState(false);
 
@@ -67,14 +72,35 @@ export default function OrderForm({
 
     setLoading(true);
     try {
+      const orderDetails = {
+        itemId,
+        deliveryDate,
+        deliveryAddress: deliveryAddress.trim(),
+        message: message.trim(),
+      };
+
+      if (paymentMethod === "stripe") {
+        const result = await api<{ url: string }>(
+          "/api/stripe/create-order-checkout-session",
+          {
+            method: "POST",
+            body: JSON.stringify(orderDetails),
+          },
+        );
+        const checkoutUrl = new URL(result.url);
+        if (
+          checkoutUrl.protocol !== "https:" ||
+          checkoutUrl.hostname !== "checkout.stripe.com"
+        ) {
+          throw new Error("Stripe returned an invalid checkout URL.");
+        }
+        window.location.assign(checkoutUrl.href);
+        return;
+      }
+
       const result = await api<{ message: string }>("/api/orders", {
         method: "POST",
-        body: JSON.stringify({
-          itemId,
-          deliveryDate,
-          deliveryAddress: deliveryAddress.trim(),
-          message: message.trim(),
-        }),
+        body: JSON.stringify(orderDetails),
       });
       setPlaced(true);
       setDeliveryAddress("");
@@ -170,6 +196,38 @@ export default function OrderForm({
         <span className="text-xl font-bold text-primary">{money(price)}</span>
       </div>
 
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Payment method</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setPaymentMethod("restaurant")}
+            aria-pressed={paymentMethod === "restaurant"}
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${
+              paymentMethod === "restaurant"
+                ? "border-primary bg-primary/5 text-primary"
+                : "border-border hover:bg-accent"
+            }`}
+          >
+            <Store className="size-4" aria-hidden="true" />
+            Pay restaurant
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaymentMethod("stripe")}
+            aria-pressed={paymentMethod === "stripe"}
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${
+              paymentMethod === "stripe"
+                ? "border-primary bg-primary/5 text-primary"
+                : "border-border hover:bg-accent"
+            }`}
+          >
+            <CreditCard className="size-4" aria-hidden="true" />
+            Pay with Stripe
+          </button>
+        </div>
+      </fieldset>
+
       <button
         type="button"
         onClick={() => void placeOrder()}
@@ -184,15 +242,20 @@ export default function OrderForm({
           <LogIn className="size-4" aria-hidden="true" />
         )}
         {loading
-          ? "Sending request…"
+          ? paymentMethod === "stripe"
+            ? "Opening secure checkout…"
+            : "Sending request…"
           : session?.user
-            ? "Place order"
+            ? paymentMethod === "stripe"
+              ? "Continue to payment"
+              : "Place order"
             : "Log in to order"}
       </button>
 
       <p className="text-center text-xs text-muted-foreground">
-        No online payment is required. The restaurant reviews and accepts your
-        order directly.
+        {paymentMethod === "stripe"
+          ? "You will pay securely with Stripe. The restaurant receives your order after payment is verified."
+          : "No online payment is required. The restaurant reviews and accepts your order directly."}
       </p>
     </div>
   );

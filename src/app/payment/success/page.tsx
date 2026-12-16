@@ -19,12 +19,14 @@ type VerifyResult = {
   alreadyVerified?: boolean;
   message: string;
   payment?: { amount: number; currency: string; sessionId: string; verifiedAt: string };
+  order?: { id: string; itemName: string };
 };
 
 function SuccessContent() {
   const params = useSearchParams();
   const router = useRouter();
   const sessionId = params.get("session_id") || "";
+  const isOrderPayment = params.get("type") === "order";
   const { refetch } = useSession();
   const [state, setState] = useState<"verifying" | "success" | "error">("verifying");
   const [message, setMessage] = useState("");
@@ -39,10 +41,15 @@ function SuccessContent() {
     setState("verifying");
     setMessage("");
     try {
-      const data = await api<VerifyResult>("/api/stripe/verify-payment", {
-        method: "POST",
-        body: JSON.stringify({ sessionId }),
-      });
+      const data = await api<VerifyResult>(
+        isOrderPayment
+          ? "/api/stripe/verify-order-payment"
+          : "/api/stripe/verify-payment",
+        {
+          method: "POST",
+          body: JSON.stringify({ sessionId }),
+        },
+      );
       setResult(data);
       setState("success");
       await refetch();
@@ -55,7 +62,7 @@ function SuccessContent() {
           : "We could not verify this payment yet.",
       );
     }
-  }, [sessionId, refetch, router]);
+  }, [sessionId, isOrderPayment, refetch, router]);
 
   useEffect(() => {
     void verify();
@@ -82,35 +89,48 @@ function SuccessContent() {
             <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
               <BadgeCheck className="size-7" aria-hidden="true" />
             </span>
-            <h1 className="mt-5 text-2xl font-bold">Premium activated</h1>
+            <h1 className="mt-5 text-2xl font-bold">
+              {isOrderPayment ? "Order confirmed" : "Premium activated"}
+            </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              {result?.message || "Your Vendor Premium is now active."}{" "}
+              {result?.message ||
+                (isOrderPayment
+                  ? "Your payment is confirmed. The restaurant will review your order shortly."
+                  : "Your Vendor Premium is now active.")}{" "}
               {result?.payment
                 ? `Payment of ${money(result.payment.amount, result.payment.currency?.toUpperCase() || "USD")} verified.`
                 : ""}
             </p>
-            <div className="mt-5 rounded-xl border border-border bg-background p-4 text-left text-sm">
-              <div className="flex items-center gap-2 font-semibold">
-                <ShieldCheck className="size-4 text-emerald-500" aria-hidden="true" />
-                Lifetime access
+            {!isOrderPayment && (
+              <div className="mt-5 rounded-xl border border-border bg-background p-4 text-left text-sm">
+                <div className="flex items-center gap-2 font-semibold">
+                  <ShieldCheck className="size-4 text-emerald-500" aria-hidden="true" />
+                  Lifetime access
+                </div>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  You will not be charged again for Vendor Premium. Add unlimited menu
+                  items right away — every listing still goes through admin approval.
+                </p>
               </div>
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                You will not be charged again for Vendor Premium. Add unlimited menu
-                items right away — every listing still goes through admin approval.
-              </p>
-            </div>
+            )}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
-                href="/dashboard/menu-items/new"
+                href={
+                  isOrderPayment
+                    ? "/dashboard/orders"
+                    : "/dashboard/menu-items/new"
+                }
                 className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
               >
-                Add your first item
+                {isOrderPayment ? "View my orders" : "Add your first item"}
               </Link>
               <Link
-                href="/dashboard/premium"
+                href={
+                  isOrderPayment ? "/browse-pizza" : "/dashboard/premium"
+                }
                 className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold hover:bg-accent"
               >
-                View Premium status
+                {isOrderPayment ? "Browse more pizza" : "View Premium status"}
               </Link>
             </div>
           </>
@@ -124,9 +144,8 @@ function SuccessContent() {
             <h1 className="mt-5 text-2xl font-bold">Verification pending</h1>
             <p className="mt-2 text-sm text-muted-foreground">{message}</p>
             <p className="mt-2 text-xs text-muted-foreground">
-              If money was taken, retry safely — verification is idempotent and
-              will never charge you twice. The Stripe webhook may already have
-              activated Premium.
+              If money was taken, retry safely. Verification is idempotent, and
+              the Stripe webhook may already have recorded your payment.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button
@@ -137,10 +156,12 @@ function SuccessContent() {
                 <RefreshCw className="size-4" aria-hidden="true" /> Retry verification
               </button>
               <Link
-                href="/dashboard/premium"
+                href={
+                  isOrderPayment ? "/dashboard/orders" : "/dashboard/premium"
+                }
                 className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold hover:bg-accent"
               >
-                Go to dashboard
+                {isOrderPayment ? "View my orders" : "Go to dashboard"}
               </Link>
             </div>
           </>

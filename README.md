@@ -37,7 +37,7 @@ orders, while admins moderate the marketplace, manage users and review Premium p
 ### Customers
 
 - Private `/menu/[id]` page with image gallery, vendor card and order form.
-- Direct order with delivery date, address and an optional message – no online payment.
+- Direct orders with delivery date, address and an optional message, with optional Stripe Checkout.
 - Duplicate pending orders for the same item are blocked with a friendly error.
 - Order list with a **status timeline** (pending → accepted / rejected / cancelled) and cancel.
 
@@ -96,6 +96,11 @@ NEXT_PUBLIC_APP_API_URL=http://localhost:5000
 
 The frontend only needs the public API URL. Every secret (MongoDB, Better Auth, Google, Stripe,
 ImgBB) stays in the backend environment.
+
+Customer Stripe checkout uses `POST /api/stripe/create-order-checkout-session` and
+`POST /api/stripe/verify-order-payment`. The backend calculates the price from the stored menu item,
+verifies completed sessions, records paid orders idempotently and refunds paid orders that are
+cancelled or rejected.
 
 ### 3. Run
 

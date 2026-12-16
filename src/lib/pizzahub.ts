@@ -67,6 +67,9 @@ export type Order = {
   message: string;
   status: OrderStatus;
   statusHistory: OrderHistoryEntry[];
+  paymentStatus?: "paid" | "refund_pending" | "refunded";
+  paymentProvider?: "stripe";
+  paidAt?: string;
   createdAt: string;
   updatedAt: string;
 };

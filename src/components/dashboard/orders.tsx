@@ -135,10 +135,21 @@ export function CustomerOrders() {
   }, [load]);
 
   const cancel = async (order: Order) => {
-    if (!window.confirm(`Cancel your order of ${order.itemName}?`)) return;
+    const retryingRefund = order.paymentStatus === "refund_pending";
+    if (
+      !window.confirm(
+        retryingRefund
+          ? `Retry the refund for ${order.itemName}?`
+          : `Cancel your order of ${order.itemName}?`,
+      )
+    ) return;
     try {
       await api(`/api/orders/${order.id}/cancel`, { method: "PATCH" });
-      toast.success("Order cancelled.");
+      toast.success(
+        order.paymentProvider === "stripe"
+          ? "Order cancelled and refund requested."
+          : "Order cancelled.",
+      );
       await load();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not cancel the order.");
@@ -184,13 +195,18 @@ export function CustomerOrders() {
         <div className="space-y-3">
           {orders.map((order) => (
             <OrderRow key={order.id} order={order}>
-              {order.status === "pending" && (
+              {(order.status === "pending" ||
+                (order.status === "cancelled" &&
+                  order.paymentStatus === "refund_pending")) && (
                 <button
                   type="button"
                   onClick={() => void cancel(order)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
                 >
-                  <X className="size-3.5" aria-hidden="true" /> Cancel
+                  <X className="size-3.5" aria-hidden="true" />
+                  {order.paymentStatus === "refund_pending"
+                    ? "Retry refund"
+                    : "Cancel"}
                 </button>
               )}
             </OrderRow>
@@ -229,13 +245,26 @@ export function VendorOrders() {
   }, [load]);
 
   const act = async (order: Order, action: "accept" | "reject") => {
-    if (!window.confirm(`Are you sure you want to ${action} this order?`)) return;
+    const retryingRefund =
+      action === "reject" &&
+      order.status === "rejected" &&
+      order.paymentStatus === "refund_pending";
+    if (
+      !window.confirm(
+        retryingRefund
+          ? `Retry the refund for ${order.itemName}?`
+          : `Are you sure you want to ${action} this order?`,
+      )
+    ) return;
     try {
-      await api(`/api/vendor/orders/${order.id}`, {
+      const result = await api<{ message: string }>(
+        `/api/vendor/orders/${order.id}`,
+        {
         method: "PATCH",
         body: JSON.stringify({ action }),
-      });
-      toast.success(`Order ${action === "accept" ? "accepted" : "rejected"}.`);
+        },
+      );
+      toast.success(result.message || `Order ${action}ed.`);
       await load();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not update the order.");
@@ -291,21 +320,28 @@ export function VendorOrders() {
         <div className="space-y-3">
           {orders.map((order) => (
             <OrderRow key={order.id} order={order}>
-              {order.status === "pending" ? (
+              {order.status === "pending" ||
+              (order.status === "rejected" &&
+                order.paymentStatus === "refund_pending") ? (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => void act(order, "accept")}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-                  >
-                    <Check className="size-3.5" aria-hidden="true" /> Accept
-                  </button>
+                  {order.status === "pending" && (
+                    <button
+                      type="button"
+                      onClick={() => void act(order, "accept")}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <Check className="size-3.5" aria-hidden="true" /> Accept
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => void act(order, "reject")}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
                   >
-                    <X className="size-3.5" aria-hidden="true" /> Reject
+                    <X className="size-3.5" aria-hidden="true" />
+                    {order.paymentStatus === "refund_pending"
+                      ? "Retry refund"
+                      : "Reject"}
                   </button>
                   <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                     <Clock3 className="size-3.5" aria-hidden="true" /> Awaiting your reply
