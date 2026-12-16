@@ -22,12 +22,12 @@ import {
 import { signUp } from "@/lib/auth-client";
 import { uploadImage } from "@/lib/pizzahub";
 
-type Role = "user" | "vendor";
+type Role = "customer" | "vendor";
 
 function RegisterForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const initialRole: Role = params.get("role") === "vendor" ? "vendor" : "user";
+  const initialRole: Role = params.get("role") === "vendor" ? "vendor" : "customer";
 
   const [role, setRole] = useState<Role>(initialRole);
   const [imageUrl, setImageUrl] = useState("");
@@ -124,7 +124,7 @@ function RegisterForm() {
           <div className="grid grid-cols-2 gap-3">
             {(
               [
-                { value: "user", label: "Customer", icon: UserRound, hint: "Order pizza" },
+                { value: "customer", label: "Customer", icon: UserRound, hint: "Order food" },
                 { value: "vendor", label: "Vendor", icon: Store, hint: "Sell pizza" },
               ] as const
             ).map((option) => (
